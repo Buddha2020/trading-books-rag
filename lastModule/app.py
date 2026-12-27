@@ -8,7 +8,24 @@ from langchain_community.vectorstores import FAISS
 from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
+from pathlib import Path
 
+BASE_DIR = Path(__file__).resolve().parent
+
+@st.cache_resource
+def load_retriever():
+    embeddings = HuggingFaceEmbeddings(
+        model_name="sentence-transformers/all-MiniLM-L6-v2"
+    )
+    vectorstore = FAISS.load_local(
+        str(BASE_DIR / "faiss_index"),
+        embeddings,
+        allow_dangerous_deserialization=True,
+    )
+    return vectorstore.as_retriever(
+        search_type="mmr",
+        search_kwargs={"k": 5, "fetch_k": 20, "lambda_mult": 0.6},
+    )
 load_dotenv()
 
 # ---------------- Page Setup ----------------
